@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>জিমির মাস্টার ট্র্যাকার - HSC 2026</title>
+    <style>
+        :root { --bg: #000000; --card: #121212; --red: #ff3e3e; --green: #00e676; --yellow: #ffeb3b; --text: #ffffff; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 15px; padding-bottom: 50px; }
+        
+        .header-box { background: linear-gradient(135deg, #b71c1c, var(--red)); padding: 20px; border-radius: 15px; text-align: center; font-weight: bold; margin-bottom: 20px; border: 2px solid white; }
+        .master-progress { background: #1a1a1a; padding: 15px; border-radius: 12px; border: 1px solid var(--yellow); margin-bottom: 15px; text-align: center; }
+        .p-bar-bg { background: #333; height: 10px; border-radius: 10px; margin-top: 8px; overflow: hidden; }
+        .p-bar-fill { background: var(--green); height: 100%; width: 0%; transition: 0.5s; }
+
+        .report-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 5px; margin-bottom: 15px; }
+        .report-item { background: #1a1a1a; padding: 8px; border-radius: 10px; text-align: center; font-size: 0.6rem; border: 1px solid #333; }
+        .report-item b { font-size: 0.75rem; color: var(--green); }
+
+        .timer-card { background: var(--card); padding: 20px; border-radius: 15px; border: 1px solid #333; text-align: center; margin-bottom: 20px; }
+        #stopwatch { font-size: 2.5rem; font-family: monospace; color: var(--green); margin: 10px 0; }
+
+        .todo-container { background: #1a1a1a; padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--green); }
+        .todo-input-group { display: flex; gap: 8px; margin-bottom: 12px; }
+        #todo-input { flex: 1; background: #000; border: 1px solid #333; color: #fff; padding: 10px; border-radius: 6px; }
+        .todo-item { display: flex; justify-content: space-between; align-items: center; background: #222; padding: 8px; border-radius: 8px; margin-bottom: 6px; border-left: 4px solid var(--green); }
+
+        .routine-container { background: #1a1a1a; padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #333; }
+        .routine-table { width: 100%; border-collapse: collapse; }
+        .routine-table td { padding: 8px 4px; border-bottom: 1px solid #333; }
+        .box-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+        .routine-input { background: #080808; border: 1px solid #444; color: #fff; padding: 6px; font-size: 11px; width: 100%; border-radius: 4px; }
+
+        .subject-card { background: var(--card); margin-bottom: 12px; border-radius: 12px; border: 1px solid #222; overflow: hidden; }
+        .subject-header { padding: 15px; cursor: pointer; background: #1a1a1a; display: flex; flex-direction: column; width: 100%; border: none; color: white; text-align: left; }
+        .chapter-list { display: none; padding: 10px; background: #080808; }
+        .chapter-list.active { display: block; }
+        .chapter-item { background: #1e1e1e; margin: 5px 0; padding: 10px; border-radius: 8px; border: 1px solid #333; }
+        
+        .rev-group { display: flex; gap: 4px; }
+        .rev-btn { padding: 3px 5px; font-size: 9px; border-radius: 3px; border: 1px solid #444; background: #222; color: #888; cursor: pointer; }
+        .rev-btn.done-r1 { background: #1a237e; color: #fff; } 
+        .rev-btn.done-r2 { background: #4a148c; color: #fff; } 
+        .rev-btn.done-r3 { background: #1b5e20; color: #fff; } 
+
+        .btn { padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="header-box">
+        HSC 2026 পরীক্ষা শুরু হতে বাকি
+        <div id="exam-timer" style="font-size: 1.1rem; margin-top:5px">লোড হচ্ছে...</div>
+    </div>
+
+    <div class="master-progress">
+        <b style="color:var(--yellow)">🎯 মোট সিলেবাস শেষ: <span id="total-percent">0</span>%</b>
+        <div class="p-bar-bg"><div id="total-fill" class="p-bar-fill"></div></div>
+    </div>
+
+    <div class="report-grid">
+        <div class="report-item">আজকের পড়া<br><b id="day-rep">0মি</b></div>
+        <div class="report-item">সাপ্তাহিক<br><b id="week-rep">0মি</b></div>
+        <div class="report-item">মোট পড়া<br><b id="total-rep">0মি</b></div>
+        <div class="report-item">রিভিশন<br><b id="rev-score">0</b></div>
+    </div>
+
+    <div class="timer-card">
+        <select id="timer-sub" style="width:100%; padding:10px; margin-bottom:10px; background:#222; color:#fff; border-radius:8px; border:1px solid #444"></select>
+        <div id="stopwatch">00:00:00</div>
+        <div style="display:flex; gap:8px; justify-content:center">
+            <button class="btn" style="background:var(--green); color:black" id="start-btn" onclick="startClock()">Start</button>
+            <button class="btn" style="background:var(--red); color:white" onclick="stopClock()">Stop</button>
+            <button class="btn" style="background:#444; color:white" onclick="resetClock()">Reset</button>
+        </div>
+    </div>
+
+    <div class="todo-container">
+        <b style="color:var(--green)">📝 আজকের লক্ষ্য (To-Do List)</b>
+        <div class="todo-input-group" style="margin-top:10px">
+            <input type="text" id="todo-input" placeholder="নতুন লক্ষ্য...">
+            <button class="btn" style="background:var(--green); color:black" onclick="addTodo()">Add</button>
+        </div>
+        <div id="todo-list"></div>
+    </div>
+
+    <div class="routine-container">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
+            <b style="color:var(--yellow)">📅 সাপ্তাহিক রুটিন (৪ স্লট)</b>
+            <button class="btn" style="background:var(--green); font-size:10px; padding:5px 10px; color:black" onclick="saveRoutine()">Save Routine</button>
+        </div>
+        <table class="routine-table" id="routine-table"></table>
+    </div>
+
+    <div id="syllabus-container"></div>
+
+    <script>
+        const syllabusData = [
+            { name: "বাংলা ১ম পত্র", ch: ["গল্প: ১.বাঙ্গালার নব্য লেখকদিগের প্রতি নিবেদন", "গল্প: ২.অপরিচিতা", "গল্প: ৩.সাহিত্যে খেলা", "গল্প: ৪.বিলাসী", "গল্প: ৫.অর্ধাঙ্গী", "গল্প: ৬.যৌবনের গান", "গল্প: ৭.জীবন ও বৃক্ষ", "গল্প: ৮.গন্তব্য Kabul", "গল্প: ৯.মাসি-পিসি", "গল্প: ১০.কপিলদাস মর্মুর শেষ কাজ", "গল্প: ১১.রেইনকোট", "গল্প: ১২.নেকলেস", "কবিতা: ১.ঋতু বর্ণন", "কবিতা: ২.বিভীষণের প্রতি মেঘনাদ", "কবিতা: ৩.সোনার তরী", "কবিতা: ৪.বিদ্রোহী", "কবিতা: ৫.সুচেতনা", "কবিতা: ৬.প্রতিদান", "কবিতা: ৭.তাহারেই পড়ে মনে", "কবিতা: ৮.পদ্মা", "কবিতা: ৯.আঠারো বছর বয়স", "কবিতা: ১০.ফেব্রুয়ারি ১৯৬৯", "কবিতা: ১১.আমি কিংবদন্তির কথা বলছি", "কবিতা: ১২.প্রত্যাবর্তনের লজ্জা"] },
+            { name: "বাংলা ২য় পত্র", ch: ["১.বাংলা উচ্চারণের নিয়ম", "২.বাংলা বানানের নিয়ম", "৩.বাংলা ভাষার ব্যাকরণিক শব্দশ্রেণি", "৪.বাংলা শব্দগঠন প্রক্রিয়া", "৫.বাক্যতত্ত্ব", "৬.বাংলা ভাষার অপপ্রয়োগ ও শুদ্ধ প্রয়োগ", "৭.পারিভাষিক শব্দ ও অনুবাদ", "৮.দিনলিপি, অভিজ্ঞতা বর্ণন, ভাষণ ও প্রতিবেদন", "৯.বৈদ্যুতিন চিঠি, খুদেবার্তা, পত্রলিখন ও আবেদনপত্র", "১০.সারাংশ, সারমর্ম ও ভাব-সম্প্রসারণ", "১১.সংলাপ ও খুদেগল্প", "১২.প্রবন্ধ-নিবন্ধ রচনা"] },
+            { name: "ইংরেজি ২য় পত্র", ch: ["1.Articles", "2.Prepositions", "3.Special phrases", "4.Completing sentences", "5.Right form of verbs", "6.Changing sentences", "7.Narrative style", "8.Pronoun reference", "9.Modifiers", "10.Sentence connectors", "11.Synonym & antonym", "12.Punctuation", "13.Formal letter", "14.Report writing", "15.Paragraph", "16.Composition"] },
+            { name: "আইসিটি", ch: ["১ম অধ্যায়: তথ্য ও যোগাযোগ প্রযুক্তি: বিশ্ব ও বাংলাদেশ প্রেক্ষিত", "২য় অধ্যায়: কমিউনিকেশন সিস্টেমস ও নেটওয়ার্কিং", "৩য় অধ্যায়: সংখ্যা পদ্ধতি ও ডিজিটাল ডিভাইস", "৪র্থ অধ্যায়: ওয়েব ডিজাইন পরিচিতি এবং HTML", "৫ম অধ্যায়: প্রোগ্রামিং ভাষা", "৬ষ্ঠ অধ্যায়: ডেটাবেজ ম্যানেজমেন্ট সিস্টেম"] },
+            { name: "পদার্থ বিজ্ঞান ১ম পত্র", ch: ["১ম অধ্যায় ভৌত জগৎ ও পরিমাপ", "২য় অধ্যায় ভেক্টর", "৩য় অধ্যায় গতিবিদ্যা", "৪র্থ অধ্যায় নিউটনীয় বলবিদ্যা", "৫ম অধ্যায় কাজ, শক্তি ও ক্ষমতা", "৬ষ্ঠ অধ্যায় মহাকর্ষ ও অভিকর্ষ", "৭ম অধ্যায় পদার্থের গাঠনিক ধর্ম", "৮ম অধ্যায় পর্যাবৃত্ত গতি", "৯ম অধ্যায় তরঙ্গ", "১০ম অধ্যায় আদর্শ গ্যাস ও গতিতত্ত্ব"] },
+            { name: "পদার্থ বিজ্ঞান ২য় পত্র", ch: ["১ম অধ্যায় তাপগতিবিদ্যা", "২য় অধ্যায় স্থির তড়িৎ", "৩য় অধ্যায় চল তড়িৎ", "৪র্থ অধ্যায় তড়িৎ প্রবাহের চৌম্বক ক্রিয়া ও চৌম্বকত্ব", "৫ম অধ্যায় তাড়িতচৌম্বক আবেশ ও পরিবর্তী প্রবাহ", "৬ষ্ঠ অধ্যায় জ্যামিতিক আলোকবিজ্ঞান", "৭ম অধ্যায় ভৌত আলোকবিজ্ঞান", "৮ম অধ্যায় আধুনিক পদার্থবিজ্ঞান", "৯ম অধ্যায় পরমাণুর মডেল ও নিউক্লিয়ার পদার্থবিজ্ঞান", "১০ম অধ্যায় সেমিকন্ডাক্টর ও ইলেকট্রনিক্স", "১১শ অধ্যায় জ্যোতির্বিজ্ঞান"] },
+            { name: "রসায়ন ১ম পত্র", ch: ["১ম অধ্যায় ল্যাবরেটরির নিরাপদ ব্যবহার", "২য় অধ্যায় গুণগত রসায়ন", "৩য় অধ্যায় পর্যায়বৃত্ত ধর্ম ও রাসায়নিক বন্ধন", "৪র্থ অধ্যায় রাসায়নিক পরিবর্তন", "৫ম অধ্যায় কর্মমুখী রসায়ন"] },
+            { name: "রসায়ন ২য় পত্র", ch: ["১ম অধ্যায় পরিবেশ রসায়ন", "২য় অধ্যায় জৈব রসায়ন", "৩য় অধ্যায় পরিমাণগত রসায়ন", "৪র্থ অধ্যায় তড়িৎ রসায়ন", "৫ম অধ্যায় অর্থনৈতিক রসায়ন"] },
+            { name: "জীব বিজ্ঞান ১ম পত্র", ch: ["১ম অধ্যায় কোষ ও এর গঠন", "২য় অধ্যায় কোষ বিভাজন", "৩য় অধ্যায় কোষ রসায়ন", "৪র্থ অধ্যায় অণুজীব", "৫ম অধ্যায় শৈবাল ও ছত্রাক", "৬ষ্ঠ অধ্যায় ব্রায়োফাইটা ও টেরিডোফাইটা", "৭ম অধ্যায় নগ্নবীজী ও আবৃতবীজী উদ্ভিদ", "৮ম অধ্যায় টিস্যু ও টিস্যুতন্ত্র", "৯ম অধ্যায় উদ্ভিদ শারীরতত্ত্ব", "১০ম অধ্যায় উদ্ভিদ প্রজনন", "১১শ অধ্যায় জীবপ্রযুক্তি", "১২শ অধ্যায় জীবের পরিবেশ, বিস্তার ও সংরক্ষণ"] },
+            { name: "জীব বিজ্ঞান ২য় পত্র", ch: ["১ম অধ্যায় প্রাণীর বিভিন্নতা ও শ্রেণিবিন্যাস", "২য় অধ্যায় প্রাণীর পরিচিতি", "৩য় অধ্যায় পরিপাক ও শোষণ", "৪র্থ অধ্যায় রক্ত ও সঞ্চালন", "৫ম অধ্যায় শ্বসন ও শ্বাসক্রিয়া", "৬ষ্ঠ অধ্যায় বর্জ্য ও নিষ্কাশন", "৭ম অধ্যায় চলন ও অঙ্গচালনা", "৮ম অধ্যায় সমন্বয় ও নিয়ন্ত্রণ", "৯ম অধ্যায় মানব জীবনের ধারাবাহিকতা", "১০ম অধ্যায় প্রতিরক্ষা", "১১শ অধ্যায় জিনতত্ত্ব ও বিবর্তন", "১২শ অধ্যায় প্রাণীর আচরণ"] },
+            { name: "উচ্চতর গণিত ১ম পত্র", ch: ["১ম অধ্যায় ম্যাট্রিক্স ও নির্ণায়ক", "২য় অধ্যায় ভেক্টর", "৩য় অধ্যায় সরলরেখা", "৪র্থ অধ্যায় বৃত্ত", "৫ম অধ্যায় বিন্যাস ও সমাবেশ", "৬ষ্ঠ অধ্যায় ত্রিকোণমিতিক অনুপাত", "৭ম অধ্যায় সংযুক্ত কোণের ত্রিকোণমিতিক অনুপাত", "৮ম অধ্যায় ফাংশন ও ফাংশনের লেখচিত্র", "৯ম অধ্যায় অন্তরীকরণ", "১০ম অধ্যায় যোগজীকরণ"] },
+            { name: "উচ্চতর গণিত ২য় পত্র", ch: ["১ম অধ্যায় বাস্তব সংখ্যা ও অসমতা", "২য় অধ্যায় যোগাশ্রয়ী প্রোগ্রাম", "৩য় অধ্যায় জটিল সংখ্যা", "৪র্থ অধ্যায় বহুপদী ও বহুপদী সমীকরণ", "৫ম অধ্যায় দ্বিপদী বিস্তৃতি", "৬ষ্ঠ অধ্যায় কণিক", "৭ম অধ্যায় বিপরীত ত্রিকোণমিতিক ফাংশন ও সমীকরণ", "৮ম অধ্যায় স্থিতিবিদ্যা", "৯ম অধ্যায় সমতলে বস্তুকণার গতি", "১০ম অধ্যায় বিস্তার পরিমাপ ও সম্ভাবনা"] }
+        ];
+
+        let db = { times:{d:0,w:0,total:0}, subTimes:{}, chStatus:{}, routine:{}, todos:[], openSubs:[], timerStart:null, activeSub:"", lastDate: new Date().toLocaleDateString() };
+
+        function init() {
+            const saved = localStorage.getItem('jimmi_v18_final');
+            if(saved) db = JSON.parse(saved);
+            renderAll();
+            setInterval(updateCountdown, 1000);
+        }
+
+        function save() { localStorage.setItem('jimmi_v18_final', JSON.stringify(db)); }
+
+        function formatMins(m) { 
+            if(!m || m < 0) return "0মি";
+            const hours = Math.floor(m / 60);
+            const mins = m % 60;
+            return hours > 0 ? `${hours}ঘ ${mins}মি` : `${mins}মি`;
+        }
+
+        function renderAll() {
+            document.getElementById('day-rep').innerText = formatMins(db.times.d);
+            document.getElementById('week-rep').innerText = formatMins(db.times.w);
+            document.getElementById('total-rep').innerText = formatMins(db.times.total);
+
+            const container = document.getElementById('syllabus-container');
+            const select = document.getElementById('timer-sub');
+            container.innerHTML = ''; select.innerHTML = '';
+            
+            let totalCh = 0, doneCh = 0, revCount = 0;
+
+            syllabusData.forEach((sub, i) => {
+                let opt = document.createElement('option'); opt.value = sub.name; opt.innerText = sub.name; select.appendChild(opt);
+                let isOpen = (db.openSubs || []).includes(i);
+                let subDone = 0;
+
+                let chHTML = sub.ch.map(c => {
+                    totalCh++;
+                    let k = sub.name + c;
+                    let st = db.chStatus[k] || {done:false, r1:false, r2:false, r3:false};
+                    if(st.done) { subDone++; doneCh++; }
+                    if(st.r1) revCount++; if(st.r2) revCount++; if(st.r3) revCount++;
+                    
+                    return `<div class="chapter-item">
+                        <div style="display:flex; justify-content:space-between; align-items:center">
+                            <label style="font-size:13px"><input type="checkbox" ${st.done?'checked':''} onchange="toggleDone('${k}')"> ${c}</label>
+                            <div class="rev-group">
+                                <button class="rev-btn ${st.r1?'done-r1':''}" onclick="toggleRev('${k}','r1')">R1</button>
+                                <button class="rev-btn ${st.r2?'done-r2':''}" onclick="toggleRev('${k}','r2')">R2</button>
+                                <button class="rev-btn ${st.r3?'done-r3':''}" onclick="toggleRev('${k}','r3')">R3</button>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
+
+                let subP = Math.round((subDone / sub.ch.length) * 100);
+                container.innerHTML += `<div class="subject-card">
+                    <div class="subject-header" onclick="toggleSub(${i})">
+                        <div style="display:flex; justify-content:space-between"><b>${sub.name} (${subP}%)</b> <span>${isOpen?'▲':'▼'}</span></div>
+                        <div class="p-bar-bg"><div class="p-bar-fill" style="width:${subP}%"></div></div>
+                        <span style="font-size:0.75rem; color:var(--yellow); margin-top:5px">⏱ বিষয় পড়া: ${formatMins(db.subTimes[sub.name]||0)}</span>
+                    </div>
+                    <div class="chapter-list ${isOpen?'active':''}">${chHTML}</div>
+                </div>`;
+            });
+
+            document.getElementById('total-percent').innerText = totalCh > 0 ? Math.round((doneCh/totalCh)*100) : 0;
+            document.getElementById('total-fill').style.width = document.getElementById('total-percent').innerText + '%';
+            document.getElementById('rev-score').innerText = revCount;
+
+            renderRoutine(); renderTodos();
+            if(db.activeSub) select.value = db.activeSub;
+        }
+
+        function toggleSub(i) {
+            db.openSubs = db.openSubs || [];
+            if(db.openSubs.includes(i)) db.openSubs = db.openSubs.filter(x=>x!==i);
+            else db.openSubs.push(i);
+            save(); renderAll();
+        }
+
+        function toggleDone(k) {
+            db.chStatus[k] = db.chStatus[k] || {done:false, r1:false, r2:false, r3:false};
+            db.chStatus[k].done = !db.chStatus[k].done;
+            save(); renderAll();
+        }
+
+        function toggleRev(k, r) {
+            db.chStatus[k] = db.chStatus[k] || {done:false, r1:false, r2:false, r3:false};
+            db.chStatus[k][r] = !db.chStatus[k][r];
+            save(); renderAll();
+        }
+
+        function renderTodos() {
+            const list = document.getElementById('todo-list'); list.innerHTML = "";
+            (db.todos || []).forEach((t, idx) => {
+                list.innerHTML += `<div class="todo-item">
+                    <span style="font-size:14px; ${t.done?'text-decoration:line-through;color:#666':''}" onclick="checkTodo(${idx})">${t.text}</span>
+                    <button onclick="deleteTodo(${idx})" style="background:none; border:none; color:red; font-weight:bold">×</button>
+                </div>`;
+            });
+        }
+        function addTodo() {
+            const v = document.getElementById('todo-input').value; if(!v) return;
+            db.todos = db.todos || []; db.todos.push({text:v, done:false});
+            document.getElementById('todo-input').value = ""; save(); renderTodos();
+        }
+        function checkTodo(i) { db.todos[i].done = !db.todos[i].done; save(); renderTodos(); }
+        function deleteTodo(i) { db.todos.splice(i,1); save(); renderTodos(); }
+
+        function renderRoutine() {
+            const days = ['শনি', 'রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহস্পতি', 'শুক্র'];
+            let html = '';
+            days.forEach(day => {
+                html += `<tr><td width="20%"><b style="font-size:12px">${day}</b></td><td><div class="box-grid">`;
+                for(let i=1; i<=4; i++) {
+                    let val = db.routine[day+'-'+i] || '';
+                    html += `<input type="text" class="routine-input" id="rt-${day}-${i}" value="${val}" placeholder="স্লট ${i}">`;
+                }
+                html += `</div></td></tr>`;
+            });
+            document.getElementById('routine-table').innerHTML = html;
+        }
+
+        function saveRoutine() {
+            const days = ['শনি', 'রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহস্পতি', 'শুক্র'];
+            days.forEach(day => { for(let i=1; i<=4; i++) { db.routine[day+'-'+i] = document.getElementById(`rt-${day}-${i}`).value; } });
+            save(); alert("রুটিন সেভ হয়েছে!");
+        }
+
+        let timerInt;
+        function startClock() {
+            if(db.timerStart) return;
+            db.activeSub = document.getElementById('timer-sub').value;
+            db.timerStart = Date.now();
+            save(); runTimer();
+        }
+
+        function runTimer() {
+            document.getElementById('start-btn').disabled = true;
+            timerInt = setInterval(() => {
+                let sec = Math.floor((Date.now() - db.timerStart) / 1000);
+                let h=Math.floor(sec/3600).toString().padStart(2,'0'), m=Math.floor((sec%3600)/60).toString().padStart(2,'0'), s=(sec%60).toString().padStart(2,'0');
+                document.getElementById('stopwatch').innerText = `${h}:${m}:${s}`;
+            }, 1000);
+        }
+
+        function stopClock() {
+            if(!db.timerStart) return;
+            clearInterval(timerInt);
+            let mins = Math.floor((Date.now() - db.timerStart) / 60000);
+            if(mins > 0) { 
+                db.times.d += mins; db.times.w += mins; db.times.total += mins; 
+                db.subTimes[db.activeSub] = (db.subTimes[db.activeSub] || 0) + mins;
+            }
+            db.timerStart = null; 
+            document.getElementById('start-btn').disabled = false;
+            save(); renderAll();
+        }
+
+        function resetClock() {
+            if(confirm("টাইমার রিসেট করতে চান?")) {
+                clearInterval(timerInt);
+                db.timerStart = null;
+                document.getElementById('stopwatch').innerText = "00:00:00";
+                document.getElementById('start-btn').disabled = false;
+                save();
+            }
+        }
+
+        function updateCountdown() {
+            const diff = new Date("2026-07-01") - new Date();
+            const d = Math.floor(diff/86400000), h = Math.floor((diff/3600000)%24), m = Math.floor((diff/60000)%60);
+            document.getElementById('exam-timer').innerText = `${d} দিন ${h} ঘণ্টা ${m} মি. বাকি`;
+        }
+
+        window.onload = init;
+    </script>
+</body>
+  </html>
+  
